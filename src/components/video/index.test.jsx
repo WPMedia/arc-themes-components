@@ -35,27 +35,28 @@ describe("Video", () => {
 		);
 	});
 
-	it("should resolve the aspect-ratio from the embed markup if none is provided", () => {
-		window.powaBoot = jest.fn();
-		const { container } = render(
-			<Video embedMarkup="<div class='powa' data-aspect-ratio='0.75'/>" />
-		);
-		expect(window.powaBoot).toHaveBeenCalled();
-		expect(container.querySelector(`.${COMPONENT_CLASS_NAME}`)).toHaveStyle(
-			"--aspect-ratio: 1.3333"
-		);
-	});
-
-	it("should resolve the aspect-ratio from the embed markup if '--' is provided", () => {
-		window.powaBoot = jest.fn();
-		const { container } = render(
-			<Video aspectRatio="--" embedMarkup="<div class='powa' data-aspect-ratio='0.562'/>" />
-		);
-		expect(window.powaBoot).toHaveBeenCalled();
-		expect(container.querySelector(`.${COMPONENT_CLASS_NAME}`)).toHaveStyle(
-			"--aspect-ratio: 1.7777"
-		);
-	});
+	it.each`
+		description                                                          | aspectRatio  | embedRatio | containerRatio | embedRatioAttr
+		${"none is provided"}                                                | ${undefined} | ${"0.75"}  | ${"1.3333"}    | ${"0.75"}
+		${"'--' is provided"}                                                | ${"--"}      | ${"0.562"} | ${"1.7777"}    | ${"0.5625"}
+		${"'--' is provided and the ratio is vertical but not exactly 9:16"} | ${"--"}      | ${"1.786"} | ${"0.5599"}    | ${"1.786"}
+	`(
+		"should resolve the aspect-ratio from the embed markup if $description",
+		({ aspectRatio, embedRatio, containerRatio, embedRatioAttr }) => {
+			window.powaBoot = jest.fn();
+			const { container } = render(
+				<Video
+					aspectRatio={aspectRatio}
+					embedMarkup={`<div class='powa' data-aspect-ratio='${embedRatio}'/>`}
+				/>
+			);
+			expect(window.powaBoot).toHaveBeenCalled();
+			expect(container.querySelector(`.${COMPONENT_CLASS_NAME}`)).toHaveStyle(
+				`--aspect-ratio: ${containerRatio}`
+			);
+			expect(container.querySelector(".powa")).toHaveAttribute("data-aspect-ratio", embedRatioAttr);
+		}
+	);
 
 	it("should render container with custom height when it's a 9:16 video", () => {
 		const { container } = render(<Video viewportPercentage={50} aspectRatio="9:16" />);
